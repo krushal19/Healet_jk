@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<section class="shop_section layout_padding">
+  <div class="container">
+    <div class="heading_container heading_center">
+      <h2>Payment for Order #{{ order.id }}</h2>
+    </div>
+    <div class="row">
+      <div class="col-md-8">
+        <div class="box">
+          <h4>Order Details</h4>
+          <p><strong>Order ID:</strong> {{ order.id }}</p>
+          <p><strong>Total:</strong> ₹{{ order.total }}</p>
+          <p><strong>Status:</strong> <span class="{% if order.status == 'Completed' %}text-success{% else %}text-warning{% endif %}">{{ order.status }}</span></p>
+          <h5>Items:</h5>
+          {% for item in cart_items %}
+            <div class="row mb-2">
+              <div class="col-md-3">
+                {% if item.product.image %}
+                  <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="img-fluid" style="max-width: 100px;">
+                {% else %}
+                  <img src="{% static 'images/p1.png' %}" alt="{{ item.product.name }}" class="img-fluid" style="max-width: 100px;">
+                {% endif %}
+              </div>
+              <div class="col-md-6">
+                <p><strong>{{ item.product.name }}</strong></p>
+                <p>Price: ₹{{ item.product.price }}</p>
+                <p>Quantity: {{ item.quantity }}</p>
+              </div>
+              <div class="col-md-3">
+                <p>Subtotal: ₹{{ item.subtotal }}</p>
+              </div>
+            </div>
+          {% endfor %}
+          {% if order.proof_image %}
+            <p><strong>Proof:</strong> <img src="{{ order.proof_image.url }}" alt="Proof" style="max-width: 200px;"></p>
+          {% endif %}
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="box">
+          <h4>Payment Instructions</h4>
+          <p>Pay via GPay or UPI to: <strong>healet@paytm</strong></p>
+          <p>Amount: ₹{{ order.total }}</p>
+          <div class="text-center mb-3">
+            <button id="generate-qr-btn" class="btn btn-primary">Generate QR Code</button>
+          </div>
+          <div id="qr-code-container" class="text-center" style="display: none;">
+            <img id="qr-code-img" src="" alt="QR Code" class="img-fluid" style="max-width: 200px;">
+            <p>Scan the QR code to pay.</p>
+          </div>
+          <div id="qr-error" class="text-danger text-center" style="display: none;"></div>
+          <form method="post" enctype="multipart/form-data" action="{% url 'upload_proof' order.id %}" id="upload-form">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label for="{{ form.proof_image.id_for_label }}">Upload Payment Proof (Image)</label>
+              {{ form.proof_image }}
+              {% if form.proof_image.errors %}
+                <div class="text-danger">{{ form.proof_image.errors }}</div>
+              {% endif %}
+            </div>
+            <button type="submit" class="btn btn-success w-100">Upload Proof</button>
+          </form>
+          <a href="{% url 'home' %}" class="btn btn-secondary w-100 mt-2">Back to Home</a>
+        </div>
+      </div>
+    </div>
+    {% if messages %}
+      {% for message in messages %}
+        <script>alert('{{ message }}');</script>
+      {% endfor %}
+    {% endif %}
+  </div>
+</section>
+
+<script>
+document.getElementById('generate-qr-btn').addEventListener('click', function() {
+    const btn = this;
+    btn.disabled = true;
+    btn.textContent = 'Generating...';
+
+    fetch('{% url "generate_qr" order.id %}')
+        .then(response => response.json())
+        .then(data => {
+            if (data.qr_url) {
+                document.getElementById('qr-code-img').src = data.qr_url;
+                document.getElementById('qr-code-container').style.display = 'block';
+                document.getElementById('qr-error').style.display = 'none';
+            } else {
+                document.getElementById('qr-error').textContent = data.error || 'Error generating QR code';
+                document.getElementById('qr-error').style.display = 'block';
+                document.getElementById('qr-code-container').style.display = 'none';
+            }
+        })
+        .catch(error => {
+            document.getElementById('qr-error').textContent = 'Network error. Please try again.';
+            document.getElementById('qr-error').style.display = 'block';
+            document.getElementById('qr-code-container').style.display = 'none';
+        })
+        .finally(() => {
+            btn.disabled = false;
+            btn.textContent = 'Generate QR Code';
+        });
+});
+</script>
+
+{% endblock %}

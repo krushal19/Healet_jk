@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+
+  <!-- shop section -->
+
+  <section class="shop_section layout_padding">
+    <div class="container">
+      <div class="heading_container heading_center">
+        <h2>
+          Latest Products
+        </h2>
+      </div>
+      <form method="get" class="mb-4">
+        <div class="input-group">
+          <input type="text" name="q" class="form-control" placeholder="Search products..." value="{{ request.GET.q }}">
+          <div class="input-group-append">
+            <button class="btn btn-outline-secondary" type="submit">Search</button>
+          </div>
+        </div>
+      </form>
+      <div class="row">
+        {% for product in products %}
+        <div class="col-sm-6 col-md-4 col-lg-3">
+          <div class="box">
+            <div class="img-box">
+              {% if product.image %}
+              <img src="{{ product.image.url }}" alt="{{ product.name }}">
+              {% else %}
+              <img src="{% static 'images/p1.png' %}" alt="{{ product.name }}">
+              {% endif %}
+            </div>
+            <div class="detail-box">
+              <h6>
+                {{ product.name }}
+              </h6>
+              <h6>
+                Price
+                <span>
+                  ₹{{ product.price }}
+                </span>
+              </h6>
+              {% if show_quantity %}
+              <p>Available: {{ product.quantity }}{% if product.is_out_of_stock %} (Out of Stock){% endif %}</p>
+              {% endif %}
+            </div>
+            <div class="new">
+              <span>
+                New
+              </span>
+            </div>
+            {% if product.is_out_of_stock %}
+            <button class="btn btn-secondary" disabled>Out of Stock</button>
+            {% else %}
+            <a href="{% url 'add_to_cart' product.id %}" class="btn btn-primary">Add to Cart</a>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% if is_paginated %}
+      <nav aria-label="Page navigation">
+        <ul class="pagination justify-content-center">
+          {% if page_obj.has_previous %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}">Previous</a></li>
+          {% endif %}
+          <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+          {% if page_obj.has_next %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}">Next</a></li>
+          {% endif %}
+        </ul>
+      </nav>
+      {% endif %}
+      <div class="btn-box">
+        <a href="">
+          View All Products
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- end shop section -->
+
+{% endblock %}

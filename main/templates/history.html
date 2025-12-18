@@ -1,0 +1,77 @@
+ {% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<section class="shop_section layout_padding">
+  <div class="container">
+    <div class="heading_container heading_center">
+      <h2>Your Order History</h2>
+    </div>
+    {% if order_details %}
+      {% for detail in order_details %}
+        <div class="card mb-4">
+          <div class="card-header">
+            <h5>Order #{{ detail.order.id }} - {{ detail.order.created_at|date:"M d, Y H:i" }}</h5>
+            <p><strong>Total:</strong> ₹{{ detail.order.total }}</p>
+            <p><strong>Status:</strong> <span class="{% if detail.order.status == 'Completed' %}text-success{% else %}text-warning{% endif %}">{{ detail.order.status }}</span></p>
+            {% if detail.order.proof_image %}
+              <p><strong>Proof:</strong> <img src="{{ detail.order.proof_image.url }}" alt="Proof" style="max-width: 200px;"></p>
+            {% endif %}
+          </div>
+          <div class="card-body">
+            <h6>Items:</h6>
+            {% for item in detail.cart_items %}
+              <div class="row mb-2">
+                <div class="col-md-3">
+                  {% if item.product.image %}
+                    <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="img-fluid" style="max-width: 100px;">
+                  {% else %}
+                    <img src="{% static 'images/p1.png' %}" alt="{{ item.product.name }}" class="img-fluid" style="max-width: 100px;">
+                  {% endif %}
+                </div>
+                <div class="col-md-6">
+                  <p><strong>{{ item.product.name }}</strong></p>
+                  <p>Price: ₹{{ item.product.price }}</p>
+                  <p>Quantity: {{ item.quantity }}</p>
+                </div>
+                <div class="col-md-3">
+                  <p>Subtotal: ₹{{ item.subtotal }}</p>
+                </div>
+              </div>
+            {% endfor %}
+            {% if detail.eligible_for_refund %}
+              <div class="mt-3">
+                <h6>Request Refund</h6>
+                <form method="post" action="{% url 'request_refund' detail.order.id %}">
+                  {% csrf_token %}
+                  {{ detail.refund_form.as_p }}
+                  <button type="submit" class="btn btn-warning">Submit Refund Request</button>
+                </form>
+              </div>
+            {% endif %}
+            {% if detail.order.refunds.exists %}
+              <div class="mt-3">
+                <h6>Refunds:</h6>
+                {% for refund in detail.order.refunds.all %}
+                  <div class="alert alert-info">
+                    <p><strong>Product:</strong> {{ refund.product.name }}</p>
+                    <p><strong>Quantity:</strong> {{ refund.quantity }}</p>
+                    <p><strong>Reason:</strong> {{ refund.reason }}</p>
+                    <p><strong>Status:</strong> {{ refund.status }}</p>
+                    {% if refund.approved_at %}
+                      <p><strong>Approved At:</strong> {{ refund.approved_at|date:"M d, Y H:i" }}</p>
+                    {% endif %}
+                  </div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p>You have no orders yet.</p>
+    {% endif %}
+    <a href="{% url 'home' %}" class="btn btn-secondary">Back to Home</a>
+  </div>
+</section>
+{% endblock %}

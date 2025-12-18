@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<section class="shop_section layout_padding">
+  <div class="container">
+    <div class="heading_container heading_center">
+      <h2>Request Refund</h2>
+    </div>
+    <div class="row justify-content-center">
+      <div class="col-md-8">
+        <div class="card">
+          <div class="card-header">
+            <h5>Order #{{ order.id }}</h5>
+          </div>
+          <div class="card-body">
+            <form method="post">
+              {% csrf_token %}
+              {{ form.as_p }}
+              <button type="submit" class="btn btn-primary">Submit Refund Request</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+    <a href="{% url 'order_history' %}" class="btn btn-secondary">Back to Order History</a>
+  </div>
+</section>
+{% endblock %}

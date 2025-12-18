@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+
+<!-- checkout section -->
+<section class="shop_section layout_padding">
+  <div class="container">
+    <div class="heading_container heading_center">
+      <h2>
+        Checkout
+      </h2>
+    </div>
+    {% if cart_items %}
+    <div class="row">
+      <div class="col-md-8">
+        <!-- Cart Summary -->
+        <div class="box">
+          <h4>Order Summary</h4>
+          {% for item in cart_items %}
+          <div class="row mb-3">
+            <div class="col-md-3">
+              {% if item.product.image %}
+              <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="img-fluid">
+              {% else %}
+              <img src="{% static 'images/p1.png' %}" alt="{{ item.product.name }}" class="img-fluid">
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <h6>{{ item.product.name }}</h6>
+              <p>{{ item.product.description }}</p>
+              <p>Price: ₹{{ item.product.price }}</p>
+              <p>Quantity: {{ item.quantity }}</p>
+            </div>
+            <div class="col-md-3">
+              <p>Subtotal: ₹{{ item.subtotal }}</p>
+            </div>
+          </div>
+          {% endfor %}
+          <hr>
+          <div class="text-right">
+            <h4>Total: ₹{{ total }}</h4>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <!-- Payment Methods -->
+        <div class="box">
+          <h4>Select Payment Method</h4>
+          <form id="payment-form">
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="radio" name="payment_method" id="gpay" value="gpay" checked>
+              <label class="form-check-label" for="gpay">
+                Google Pay (GPay)
+              </label>
+            </div>
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="radio" name="payment_method" id="credit" value="credit">
+              <label class="form-check-label" for="credit">
+                Credit/Debit Card (Coming Soon)
+              </label>
+            </div>
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="radio" name="payment_method" id="upi" value="upi">
+              <label class="form-check-label" for="upi">
+                UPI (Coming Soon)
+              </label>
+            </div>
+            <!-- GPay Button -->
+            <div id="gpay-button" class="mb-3">
+              <div id="google-pay-button"></div>
+            </div>
+            <!-- Placeholders for other methods -->
+            <div id="other-methods" class="d-none">
+              <p>Other payment methods will be available soon. For now, use GPay.</p>
+            </div>
+            <button type="submit" class="btn btn-success w-100" id="complete-payment" style="display: none;">Complete Payment</button>
+          </form>
+          <!-- Proceed to Payment Button -->
+          <form method="post" action="{% url 'checkout' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary w-100 mt-3">Proceed to Payment</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="text-center">
+      <p>Your cart is empty. Nothing to checkout.</p>
+      <a href="{% url 'product_list' %}" class="btn btn-primary">Continue Shopping</a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- end checkout section -->
+
+<!-- Google Pay API Script -->
+<script src="https://pay.google.com/gp/p/js/pay.js" async></script>
+<script>
+  // Google Pay Integration (Test Mode)
+  function onGooglePayLoaded() {
+    const paymentsClient = new google.payments.api.PaymentsClient({
+      environment: 'TEST'  // Use 'PRODUCTION' for live
+    });
+
+    const baseRequest = {
+      apiVersion: 2,
+      apiVersionMinor: 0
+    };
+
+    const tokenizationSpecification = {
+      type: 'PAYMENT_GATEWAY',
+      parameters: {
+        gateway: 'example',  // Replace with your gateway
+        gatewayMerchantId: 'merchantId'  // Test merchant ID
+      }
+    };
+
+    const allowedCardNetworks = ['VISA', 'MASTERCARD'];  // For card fallback
+    const allowedCardAuthMethods = ['PAN_ONLY', 'CRYPTOGRAM_3DS'];
+
+    const baseCardPaymentMethod = {
+      type: 'CARD',
+      parameters: {
+        allowedAuthMethods: allowedCardAuthMethods,
+        allowedCardNetworks: allowedCardNetworks
+      }
+    };
+
+    const cardPaymentMethod = {
+      ...baseCardPaymentMethod,
+      tokenizationSpecification: tokenizationSpecification
+    };
+
+    const paymentDataRequest = {
+      ...baseRequest,
+      merchantInfo: {
+        merchantId: 'merchantId',  // Test merchant ID
+        merchantName: 'Healet'
+      },
+      transaction: {
+        totalPriceStatus: 'FINAL',
+        totalPrice: '{{ total }}',  // Dynamic total from Django
+        currencyCode: 'INR',
+        countryCode: 'IN'
+      },
+      paymentMethodData: {
+        type: 'CARD',
+        parameters: {
+          allowedAuthMethods: allowedCardAuthMethods,
+          allowedCardNetworks: allowedCardNetworks
+        },
+        tokenizationSpecification: tokenizationSpecification
+      }
+    };
+
+    // Check if GPay is available
+    if (paymentsClient.isReadyToPay(paymentDataRequest).then(function(readyToPayResponse) {
+      if (readyToPayResponse.result) {
+        // Show GPay button
+        const button = paymentsClient.createButton({onClick: onPaymentButtonClick});
+        document.getElementById('google-pay-button').appendChild(button);
+        document.getElementById('complete-payment').style.display = 'block';
+      }
+    }));
+
+    function onPaymentButtonClick() {
+      paymentsClient.loadPaymentData(paymentDataRequest).then(function(paymentData) {
+        // Handle successful payment (send to backend)
+        console.log('Payment successful:', paymentData);
+        // Redirect to success page or clear cart
+        window.location.href = '{% url "home" %}?payment=success';
+      }).catch(function(err) {
+        console.error('Payment failed:', err);
+      });
+    }
+  }
+
+  // Load GPay when script is ready
+  if (typeof google !== 'undefined' && google.payments) {
+    onGooglePayLoaded();
+  }
+
+  // Handle payment method selection
+  document.querySelectorAll('input[name="payment_method"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+      if (this.value === 'gpay') {
+        document.getElementById('gpay-button').classList.remove('d-none');
+        document.getElementById('other-methods').classList.add('d-none');
+      } else {
+        document.getElementById('gpay-button').classList.add('d-none');
+        document.getElementById('other-methods').classList.remove('d-none');
+      }
+    });
+  });
+</script>
+
+{% endblock %}
